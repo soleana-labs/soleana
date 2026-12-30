@@ -1,0 +1,14 @@
+{
+  "genesis": {
+    "block": "c06a3db4bca3cc96158213b7f7d47d9014591b00420cf224280ecadda99b0a82",
+    "root": "37fe0be451f0ee0efe3db75d365a76a3e36ec39080b91bf81d238fa665d7a9d2"
+  },
+  "transfer": {
+    "block": "b50bca3810e5d377ed9dfd57d93f55d611925faa5398fe5d214e63e214e41b3c",
+    "root": "d3fba25a91bfd9d285bc5e021c85e67517552f8c96091c7e6ac8146edabf7823"
+  },
+  "failure": {
+    "block": "fbefff3678b09ec08bd13a822650ebe91f9bdf937ad9bdce1ca7fc542fded110",
+    "root": "7b5c9f4d88fdc5f1409b12bf01f491906520acb9084454ebc5248ddc48871116"
+  }
+}

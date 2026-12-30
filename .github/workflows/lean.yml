@@ -20,7 +20,9 @@ jobs:
           sparse-checkout: |
             lean
             fixtures/soleana/blocks
+            fixtures/soleana/protocol
             benchmarks/soleana
+            docs/soleana
 
       - name: Install the pinned Lean release
         run: |
@@ -37,6 +39,20 @@ jobs:
         run: |
           grep -Fx 'python fixtures/soleana/blocks/verify.py' README.md
           python fixtures/soleana/blocks/verify.py
+
+      - name: Check the block statement in an isolated kernel
+        run: |
+          grep -Fx 'python -B fixtures/soleana/protocol/verify.py' README.md
+          grep -Fx 'python -B fixtures/soleana/protocol/verify.py --system-sandbox' docs/soleana/protocol.md
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends bubblewrap
+          fi
+          python3 -m venv "$RUNNER_TEMP/protocol"
+          source "$RUNNER_TEMP/protocol/bin/activate"
+          python -m pip install -r fixtures/soleana/protocol/requirements.txt
+          mkdir -p lean/out
+          python -B fixtures/soleana/protocol/verify.py --system-sandbox --out lean/out/protocol.json
 
       - name: Measure checker latency
         id: benchmark

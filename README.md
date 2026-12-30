@@ -6,9 +6,22 @@ A Lean-first Solana fork exploring whether validators can check a proof of every
 
 ## Current scope
 
-The local model checks transfers, failures and fee accounting. A separate Percolator fixture tests the distribution of collateral after a trade. The Agave validator in this tree does not yet enforce these proofs. There is no public testnet or measured network throughput.
+The [local protocol](docs/soleana/protocol.md) checks proof-carrying blocks from genesis. A Python reader authenticates signed messages and state commitments. An isolated Lean kernel checks execution, fees and the voting schedule. Both readers must agree on the exact theorem. The Agave validator does not yet enforce these proofs. There is no public testnet or measured network throughput.
 
-## Check the transfer model
+## Check the block statement
+
+Use a clean Ubuntu 24.04 checkout with [Lean](lean/lean-toolchain), Python 3.12, a virtual environment and Bubblewrap. From the repository root, run
+
+```sh
+python3 -m venv lean/.venv
+. lean/.venv/bin/activate
+python -m pip install -r fixtures/soleana/protocol/requirements.txt
+python -B fixtures/soleana/protocol/verify.py
+```
+
+If the host restricts unprivileged namespaces, follow the [sandbox instructions](docs/soleana/protocol.md#run-the-checks). The test uses a fixed allocation and complete state openings. It checks the [whitepaper](https://soleanalabs.com/whitepaper) transfer, altered proofs and two ledgers across two epoch changes. The test keys are public.
+
+## Check the smaller transfer model
 
 Install [Lean with elan](https://lean-lang.org/install/) and Python 3.9 or newer. From the repository root, run
 
@@ -18,7 +31,7 @@ python fixtures/soleana/blocks/verify.py
 
 The [tests](fixtures/soleana/blocks/verify.py) build the [model](lean/Soleana.lean) with the [pinned toolchain](lean/lean-toolchain), check its [axiom dependencies](lean/CheckAxioms.lean) and send valid and invalid blocks to the [Lean kernel checker](lean/Check.lean). They include the transfer from section 6 of the Soleana whitepaper. A payout that preserves the total but credits the wrong amount must fail.
 
-The model proves balance conservation, one receipt per transaction and one fee per step. It checks each example independently. The caller supplies the starting balances and a numeric binding. The checker does not yet authenticate signatures, derive the binding from block bytes or verify a parent state commitment.
+This earlier model proves balance conservation, one receipt per transaction and one fee per step. Its benchmark uses caller-supplied balances and a numeric binding. Use the protocol checker above for signatures, state commitments and block identity.
 
 ## Measure the local checker
 
