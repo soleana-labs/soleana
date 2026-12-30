@@ -1,0 +1,6 @@
+name = "soleana"
+version = "0.1.0"
+defaultTargets = ["Soleana"]
+
+[[lean_lib]]
+name = "Soleana"

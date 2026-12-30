@@ -41,3 +41,9 @@ log-*/
 
 # download-test-vectors.sh artifacts
 /fd-vectors/
+
+**/.lake/
+**/__pycache__/
+/fixtures/soleana/percolator/Soleana/Oracle.lean
+/lean/.venv/
+/lean/out/

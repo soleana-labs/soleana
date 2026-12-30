@@ -1,0 +1,16 @@
+name = "soleana"
+version = "0.1.0"
+defaultTargets = ["Soleana"]
+
+[[require]]
+name = "lean-svm"
+git = "https://github.com/aeyakovenko/lean-svm.git"
+rev = "8393f43f591e5caf7a0b4e68725d0d231bc7bc44"
+
+[[require]]
+name = "percolator-lean"
+git = "https://github.com/aeyakovenko/percolator-lean.git"
+rev = "a6c7e9d12f5b183a3a4e83139a90475af8ca1416"
+
+[[lean_lib]]
+name = "Soleana"
