@@ -21,6 +21,7 @@ jobs:
             lean
             fixtures/soleana/blocks
             fixtures/soleana/protocol
+            fixtures/soleana/offline
             benchmarks/soleana
             docs/soleana
 
@@ -48,11 +49,18 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends bubblewrap
           fi
-          python3 -m venv "$RUNNER_TEMP/protocol"
+          python3.12 -m venv "$RUNNER_TEMP/protocol"
           source "$RUNNER_TEMP/protocol/bin/activate"
           python -m pip install -r fixtures/soleana/protocol/requirements.txt
           mkdir -p lean/out
           python -B fixtures/soleana/protocol/verify.py --system-sandbox --out lean/out/protocol.json
+
+      - name: Verify blocks without a state database
+        run: |
+          source "$RUNNER_TEMP/protocol/bin/activate"
+          grep -Fx 'python -B fixtures/soleana/offline/verify.py' README.md
+          grep -Fx 'python -B fixtures/soleana/offline/verify.py --system-sandbox --out lean/out/offline.json' fixtures/soleana/offline/README.md
+          python -B fixtures/soleana/offline/verify.py --system-sandbox --out lean/out/offline.json
 
       - name: Measure checker latency
         id: benchmark

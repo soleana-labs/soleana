@@ -6,16 +6,28 @@ A Lean-first Solana fork exploring whether validators can check a proof of every
 
 ## Current scope
 
-The [local protocol](docs/soleana/protocol.md) checks proof-carrying blocks from genesis. A Python reader authenticates signed messages and state commitments. An isolated Lean kernel checks execution, fees and the voting schedule. Both readers must agree on the exact theorem. The Agave validator does not yet enforce these proofs. There is no public testnet or measured network throughput.
+The [offline experiment](fixtures/soleana/offline/README.md) checks proof-carrying blocks from a fixed genesis. Each new verifier needs a 72-byte parent commitment and the next block. A Python reader checks signatures and account proofs. Lean's kernel checks the exact execution theorem, including fees and receipts.
+
+The [delegation model](docs/soleana/protocol.md) tests voting weights separately with complete state openings. The Agave validator does not yet enforce these proofs. There is no public testnet or measured network throughput.
+
+## Verify a block offline
+
+Use Ubuntu 24.04, [Lean](lean/lean-toolchain), Python 3.12, a virtual environment and Bubblewrap. From a clean checkout, run
+
+```sh
+python3.12 -m venv lean/.venv
+. lean/.venv/bin/activate
+python -m pip install -r fixtures/soleana/protocol/requirements.txt
+python -B fixtures/soleana/offline/verify.py
+```
+
+The producer exits before verification starts. Each candidate runs in a new network namespace without a ledger. The [replay guide](fixtures/soleana/offline/README.md) covers restricted hosts, inspecting one packet and measuring both proof forms.
 
 ## Check the block statement
 
-Use a clean Ubuntu 24.04 checkout with [Lean](lean/lean-toolchain), Python 3.12, a virtual environment and Bubblewrap. From the repository root, run
+In the same environment, run
 
 ```sh
-python3 -m venv lean/.venv
-. lean/.venv/bin/activate
-python -m pip install -r fixtures/soleana/protocol/requirements.txt
 python -B fixtures/soleana/protocol/verify.py
 ```
 

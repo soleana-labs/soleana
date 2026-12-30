@@ -53,14 +53,18 @@ fn check_bank(bank: &Bank) {
     );
 
     // The gate activates at genesis. Its resource limits take effect one epoch later.
-    let scale = if slot < EPOCH { 2 } else { 1 };
+    let (account_cost, block_cost, data_size, entry_bytes, shreds) = if slot < EPOCH {
+        (24_000_000, 60_000_000, 100_000_000, 10_485_760, 32_768)
+    } else {
+        (12_000_000, 30_000_000, 50_000_000, 5_242_880, 16_384)
+    };
     let limits = bank.read_cost_tracker().unwrap().get_limits();
-    assert_eq!(limits.account_cost, 12_000_000 * scale);
-    assert_eq!(limits.block_cost, 30_000_000 * scale);
-    assert_eq!(limits.allocated_data_size, 50_000_000 * scale);
-    assert_eq!(bank.max_entry_bytes_per_slot(), 5_242_880 * scale);
-    assert_eq!(u64::from(bank.max_data_shreds_per_slot()), 16_384 * scale);
-    assert_eq!(u64::from(bank.max_code_shreds_per_slot()), 16_384 * scale);
+    assert_eq!(limits.account_cost, account_cost);
+    assert_eq!(limits.block_cost, block_cost);
+    assert_eq!(limits.allocated_data_size, data_size);
+    assert_eq!(bank.max_entry_bytes_per_slot(), entry_bytes);
+    assert_eq!(bank.max_data_shreds_per_slot(), shreds);
+    assert_eq!(bank.max_code_shreds_per_slot(), shreds);
     for s in [0, EPOCH - 1, EPOCH, slot] {
         let shreds = if s < EPOCH { 32_768 } else { 16_384 };
         assert_eq!(bank.ns_per_slot_at_slot(s), SLOT_NS);

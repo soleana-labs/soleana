@@ -4,3 +4,7 @@ defaultTargets = ["Soleana"]
 
 [[lean_lib]]
 name = "Soleana"
+
+[[lean_exe]]
+name = "soleana-offline"
+root = "CheckOffline"
