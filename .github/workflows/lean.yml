@@ -1,0 +1,37 @@
+name: Lean block checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  blocks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            lean
+            fixtures/soleana/blocks
+
+      - name: Install the pinned Lean release
+        run: |
+          pin=$(cat lean/lean-toolchain)
+          version=${pin#leanprover/lean4:v}
+          archive="lean-$version-linux.tar.zst"
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 3 -o "$archive" "https://github.com/leanprover/lean4/releases/download/v$version/$archive"
+          echo "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  $archive" | sha256sum --check
+          tar --zstd -xf "$archive"
+          echo "$RUNNER_TEMP/${archive%.tar.zst}/bin" >> "$GITHUB_PATH"
+
+      - name: Check the documented command and block verdicts
+        run: |
+          grep -Fx 'python fixtures/soleana/blocks/verify.py' README.md
+          python fixtures/soleana/blocks/verify.py

@@ -84,7 +84,7 @@ theorem Trace.accounting {s u : State} {ts : List Tx} {rs : List Nat} (h : Trace
     simp only [List.length_cons]
     omega
 
--- The envelope digest is a public index. The host checks signatures and the SHA-256 binding.
+-- The binding is a caller-supplied index. This model does not authenticate the envelope.
 inductive Block : Nat → Nat → Nat → State → List Tx → State → List Nat → Prop where
   | genesis (binding : Nat) : Block binding 0 0 initial [] initial []
   | next (binding parent : Nat) (s : State) (ts : List Tx) (u : State) (rs : List Nat)

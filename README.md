@@ -10,15 +10,15 @@ The local model checks transfers, failures and fee accounting. A separate Percol
 
 ## Check the transfer model
 
-Install [Lean with elan](https://lean-lang.org/install/). The toolchain is pinned in [lean/lean-toolchain](lean/lean-toolchain).
+Install [Lean with elan](https://lean-lang.org/install/) and Python 3.9 or newer. From the repository root, run
 
 ```sh
-cd lean
-lake build --wfail
-lake env lean -DwarningAsError=true Check.lean
+python fixtures/soleana/blocks/verify.py
 ```
 
-[The model](lean/Soleana.lean) proves that an admitted trace preserves the total balance, records one receipt per transaction and collects one fee per step. [The checker](lean/Check.lean) decodes a restricted proof language and checks a fresh theorem in the Lean kernel.
+The [tests](fixtures/soleana/blocks/verify.py) build the [model](lean/Soleana.lean) with the [pinned toolchain](lean/lean-toolchain), check its [axiom dependencies](lean/CheckAxioms.lean) and send valid and invalid blocks to the [Lean kernel checker](lean/Check.lean). They include the transfer from section 6 of the Soleana whitepaper. A payout that preserves the total but credits the wrong amount must fail.
+
+The model proves balance conservation, one receipt per transaction and one fee per step. It checks each example independently. The caller supplies the starting balances and a numeric binding. The checker does not yet authenticate signatures, derive the binding from block bytes or verify a parent state commitment.
 
 ## Replay a perpetual trade
 
