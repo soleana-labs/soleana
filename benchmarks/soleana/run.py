@@ -23,7 +23,7 @@ from fixtures.soleana.blocks import verify
 
 LEAN = verify.LEAN
 CHECK = [*verify.CHECK, "--timings"]
-AGAVE = "cc3309b573fc46ea7e5beece3bcfb2b455cf3599"
+AGAVE = json.loads((Path(__file__).parent / "agave/reference.json").read_bytes())["agave"]
 METRICS = ("prepare_ns", "kernel_ns", "checker_ns", "round_trip_ns")
 
 

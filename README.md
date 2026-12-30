@@ -31,6 +31,16 @@ python benchmarks/soleana/run.py
 
 The [benchmark](benchmarks/soleana/README.md) separates process startup, proof preparation and kernel checks. Each run saves the inputs, per-request timings and machine details under `lean/out/`. These measurements cover a single local process. Validator execution, voting and network traffic remain unmeasured.
 
+## Compare the runtime with Agave
+
+On Linux x86-64, follow the [local build guide](docs/soleana/agave-comparison.md) and run from a clean checkout
+
+```sh
+python3 benchmarks/soleana/agave/compare.py ../soleana-comparison
+```
+
+The comparison builds both validators and replays the same transfers through each runtime. It checks the 200 ms slot setting from genesis, the first change in resource limits and recovery from two snapshots. This is a local test configuration. It does not change validator defaults.
+
 ## Replay a perpetual trade
 
 From the repository root, with Python 3.9 or newer and Git installed, run

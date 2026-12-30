@@ -1,0 +1,12 @@
+{
+  "agave": "cc3309b573fc46ea7e5beece3bcfb2b455cf3599",
+  "version": "4.5.2",
+  "rust": "1.99.1",
+  "genesis": "Hpx4g4nYdNn2VUGkAFFAHwuaoLRPj4mPeZ8Bma8jyngP",
+  "sha256": {
+    "Cargo.lock": "554233e5a3fc4541b7ba789aec22c045f078371ba6140d1e2011450a596f2cb6",
+    ".cargo/config.toml": "def93a9fd1e412d36f9044ed9d545bf478fad77ee6149b26c1b6dfdac0e39d48",
+    "feature-set/src/lib.rs": "ca7b41ee8281c653e3a8a2150734651cf2c863fb960d511a7194fda004578c49",
+    "runtime/src/slot_params.rs": "d2d735d647abf606dca399f1477eafd78865184566ead81d9d64fcddd5040e36"
+  }
+}
