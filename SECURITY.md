@@ -165,7 +165,7 @@ the repo.
 * Any encrypted credentials, auth tokens, etc. checked into the repo
 * Bugs in dependencies. Please take them upstream!
 * Attacks that require social engineering
-* Any undeveloped automated tooling (ai, scanners, etc) results. (OK with developed PoC)
+* Automated tool results without a supporting proof of concept
 * Any asset whose source code does not exist in this repository. Including, but
 not limited to;
   * Any and all web properties (See domain ToC page for contact)
