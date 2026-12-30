@@ -8,9 +8,18 @@ and release tests* page. Compare them with the current branch. Identify the
 selected milestone, the requirement under test and what would count as a pass.
 Flag conflicts or missing sources before making a decision that depends on them.
 
-Keep each change on a review branch. Run the documented checks from a clean
-checkout and report the results, remaining gaps and anything left untested.
-Stop after the selected chunk until the team chooses the next one.
+Work on `main`. Do not open a pull request for your own changes. Complete the
+selected chunk and run the documented checks from a clean checkout.
+
+Before pushing to protected `main`, push the exact commit to a temporary tag
+named `ci/<full commit SHA>`. Wait for the GitHub Actions `blocks` check on
+that commit to pass. Push the same commit to `main` as a fast-forward, then
+remove the temporary tag. If `main` moves, integrate the changes and retest.
+Never bypass branch protection.
+
+Verify the published commit and the checks on `main`. Report the results,
+remaining gaps and anything left untested. Stop until the team selects
+the next chunk.
 
 ## Cargo package names
 
