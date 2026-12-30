@@ -20,6 +20,7 @@ jobs:
           sparse-checkout: |
             lean
             fixtures/soleana/blocks
+            benchmarks/soleana
 
       - name: Install the pinned Lean release
         run: |
@@ -36,3 +37,22 @@ jobs:
         run: |
           grep -Fx 'python fixtures/soleana/blocks/verify.py' README.md
           python fixtures/soleana/blocks/verify.py
+
+      - name: Measure checker latency
+        id: benchmark
+        run: |
+          grep -Fx 'python benchmarks/soleana/run.py' README.md
+          python -m venv lean/.venv
+          source lean/.venv/bin/activate
+          python -m pip install -r benchmarks/soleana/requirements.txt
+          python benchmarks/soleana/test_run.py
+          python benchmarks/soleana/run.py
+
+      - name: Save inputs and raw measurements
+        if: always() && steps.benchmark.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lean-checker
+          path: lean/out/
+          retention-days: 14
+          if-no-files-found: error

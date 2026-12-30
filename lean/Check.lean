@@ -79,18 +79,40 @@ private def decode (c : Statement) (p : Evidence) : Option Expr := do
   return mkAppN (mkConst ``Soleana.certify) #[mkNatLit p.binding, mkNatLit c.parent,
     start, ts, endState, rs, trace, refl (mkConst ``Bool) (mkConst ``Bool.true)]
 
-private def check (env : Environment) (request : Request) : Bool := Id.run do
+private def prepare (line : String) : Option Declaration := do
+  guard (line.utf8ByteSize ≤ 4096)
+  let request ← (Json.parse line >>= fromJson? (α := Request)).toOption
   let c := request.claim
-  if c.txs.length > 8 || c.codes.length > 8 || request.proof.steps.length > 8 then
-    return false
-  let some type := statement c | return false
-  let some value := decode c request.proof | return false
-  let decl := Declaration.thmDecl {
+  guard (c.txs.length ≤ 8 && c.codes.length ≤ 8 && request.proof.steps.length ≤ 8)
+  let type ← statement c
+  let value ← decode c request.proof
+  return Declaration.thmDecl {
     name := `Soleana.checkedBlock, levelParams := [], type, value }
-  -- Discard the extended environment so the next proof cannot depend on this one.
-  return (env.addDeclCore 2000000 2048 decl none true).isOk
 
-def main : IO Unit := do
+private def check (env : Environment) (line : String) (timings : Bool) : IO String := do
+  let start ← IO.monoNanosNow
+  let decl := prepare line
+  let prepared ← if timings then IO.monoNanosNow else pure start
+  let mut accepted := false
+  if let some d := decl then
+    -- Discard the extended environment so the next proof cannot depend on this one.
+    match env.addDeclCore 2000000 2048 d none true with
+    | .ok _ => accepted := true
+    | .error .deterministicTimeout | .error .deepRecursion
+    | .error .excessiveMemory | .error .interrupted =>
+      if timings then throw (IO.userError "kernel check interrupted or resource limit reached")
+    | .error _ => pure ()
+  let stop ← IO.monoNanosNow
+  let verdict := if accepted then "accept" else "reject"
+  let result := s!"{verdict} {stop - start}"
+  if !timings then return result
+  let kernel := if decl.isSome then toString (stop - prepared) else "skipped"
+  return s!"{result} {prepared - start} {kernel}"
+
+def main (args : List String) : IO Unit := do
+  let timings := args == ["--timings"]
+  unless args.isEmpty || timings do
+    throw (IO.userError "usage: Check.lean [--timings]")
   initSearchPath (← findSysroot)
   let env ← importModules #[{module := `Soleana}] {} 0
   let input ← IO.getStdin
@@ -100,11 +122,9 @@ def main : IO Unit := do
   repeat
     let line ← input.getLine
     if line.isEmpty then break
-    let start ← IO.monoNanosNow
-    let mut accepted := false
-    if line.utf8ByteSize ≤ 4096 then
-      if let .ok req := Json.parse line >>= fromJson? (α := Request) then
-        accepted := check env req
-    let elapsed := (← IO.monoNanosNow) - start
-    output.putStrLn s!"{if accepted then "accept" else "reject"} {elapsed}"
+    -- Lean resets the kernel heartbeat counter at task entry, not at addDeclCore.
+    let task ← IO.asTask (check env line timings)
+    match task.get with
+    | .ok result => output.putStrLn result
+    | .error err => throw err
     output.flush

@@ -20,6 +20,17 @@ The [tests](fixtures/soleana/blocks/verify.py) build the [model](lean/Soleana.le
 
 The model proves balance conservation, one receipt per transaction and one fee per step. It checks each example independently. The caller supplies the starting balances and a numeric binding. The checker does not yet authenticate signatures, derive the binding from block bytes or verify a parent state commitment.
 
+## Measure the local checker
+
+From the repository root, with a Python virtual environment active, run
+
+```sh
+python -m pip install -r benchmarks/soleana/requirements.txt
+python benchmarks/soleana/run.py
+```
+
+The [benchmark](benchmarks/soleana/README.md) separates process startup, proof preparation and kernel checks. Each run saves the inputs, per-request timings and machine details under `lean/out/`. These measurements cover a single local process. Validator execution, voting and network traffic remain unmeasured.
+
 ## Replay a perpetual trade
 
 From the repository root, with Python 3.9 or newer and Git installed, run

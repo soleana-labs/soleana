@@ -7,6 +7,9 @@ import subprocess
 import sys
 
 LEAN = Path(__file__).resolve().parents[3] / "lean"
+BUILD = ["lake", "build", "--wfail"]
+AXIOMS = ["lake", "env", "lean", "-DwarningAsError=true", "CheckAxioms.lean"]
+CHECK = ["lean", "-DwarningAsError=true", "--run", "Check.lean"]
 
 
 def cases():
@@ -58,27 +61,34 @@ def cases():
         yield f"{count} transactions", expected, block, dict(stop, steps=steps)
 
 
-def main():
+def prepare():
     pin = (LEAN / "lean-toolchain").read_text(encoding="utf-8").strip()
     version = subprocess.check_output(["lean", "--version"], cwd=LEAN, text=True, timeout=120)
     if not version.startswith(f"Lean (version {pin.split(':v')[-1]},"):
         sys.exit(f"Expected {pin}, found {version.strip()}")
 
-    subprocess.run(["lake", "build", "--wfail"], cwd=LEAN, check=True, timeout=120)
-    lean = ["lake", "env", "lean", "-DwarningAsError=true"]
-    subprocess.run([*lean, "CheckAxioms.lean"], cwd=LEAN, check=True, timeout=60)
+    subprocess.run(BUILD, cwd=LEAN, check=True, timeout=120)
+    subprocess.run(AXIOMS, cwd=LEAN, check=True, timeout=60)
+    return version.strip()
+
+
+def main():
+    prepare()
     tests = list(cases())
+    # Repetition catches kernel work limits that leak across requests.
+    full = next(case for case in tests if case[1] == "accept" and len(case[2]["txs"]) == 8)
+    stream = tests + [full] * 512
     requests = "".join(json.dumps({"claim": claim, "proof": proof}) + "\n"
-                       for _, _, claim, proof in tests)
-    output = subprocess.run([*lean, "--run", "Check.lean"], cwd=LEAN, check=True,
+                       for _, _, claim, proof in stream)
+    output = subprocess.run(["lake", "env", *CHECK], cwd=LEAN, check=True,
                             input=requests, text=True, stdout=subprocess.PIPE, timeout=60)
     lines = output.stdout.splitlines()
-    if not tests or lines[:1] != ["ready"] or len(lines) != len(tests) + 1:
-        sys.exit(f"Expected ready and {len(tests)} verdicts, got {lines!r}")
-    for (name, expected, _, _), line in zip(tests, lines[1:]):
+    if lines[:1] != ["ready"] or len(lines) != len(stream) + 1:
+        sys.exit(f"Expected ready and {len(stream)} verdicts, got {len(lines)} lines")
+    for index, ((name, expected, _, _), line) in enumerate(zip(stream, lines[1:]), 1):
         if not re.fullmatch(rf"{expected} [0-9]+", line):
-            sys.exit(f"{name}: expected {expected}, got {line!r}")
-    print(f"PASS  {len(tests)} block verdicts matched")
+            sys.exit(f"request {index} ({name}): expected {expected}, got {line!r}")
+    print(f"PASS  {len(tests)} block fixtures and {len(stream) - len(tests)} repeated full blocks")
 
 
 if __name__ == "__main__":
