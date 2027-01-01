@@ -8,3 +8,7 @@ name = "Soleana"
 [[lean_exe]]
 name = "soleana-offline"
 root = "CheckOffline"
+
+[[lean_exe]]
+name = "soleana-admission"
+root = "CheckAdmission"

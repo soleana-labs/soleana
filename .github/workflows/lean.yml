@@ -22,6 +22,7 @@ jobs:
             fixtures/soleana/blocks
             fixtures/soleana/protocol
             fixtures/soleana/offline
+            fixtures/soleana/admission
             benchmarks/soleana
             docs/soleana
 
@@ -61,6 +62,15 @@ jobs:
           grep -Fx 'python -B fixtures/soleana/offline/verify.py' README.md
           grep -Fx 'python -B fixtures/soleana/offline/verify.py --system-sandbox --out lean/out/offline.json' fixtures/soleana/offline/README.md
           python -B fixtures/soleana/offline/verify.py --system-sandbox --out lean/out/offline.json
+
+      - name: Check Lean program admission and both immutable versions
+        run: |
+          source "$RUNNER_TEMP/protocol/bin/activate"
+          dir=fixtures/soleana/admission
+          grep -Fx 'python -B fixtures/soleana/admission/verify.py' README.md
+          grep -Fx 'python -B fixtures/soleana/admission/verify.py --system-sandbox --out lean/out/admission.json' "$dir/README.md"
+          python -B "$dir/verify.py" --system-sandbox --out lean/out/admission.json
+          python -B "$dir/verify.py" --system-sandbox --programs "$dir/First.lean" "$dir/Second.lean"
 
       - name: Measure checker latency
         id: benchmark

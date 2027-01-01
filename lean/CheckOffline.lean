@@ -1,7 +1,7 @@
-import Lean
+import Soleana.Proof
 import Soleana.Offline
 
-open Lean Soleana.Offline
+open Lean Soleana.Offline Soleana.Proof
 set_option autoImplicit false
 
 run_cmd do
@@ -10,31 +10,6 @@ run_cmd do
     for dep in ← collectAxioms name do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains dep do
         throwError "{name} depends on unexpected axiom {dep}"
-
-structure Cursor where
-  bytes : ByteArray
-  pos : Nat := 0
-
-abbrev Parse := StateT Cursor Option
-
-private def word (width : Nat) : Parse Nat := do
-  let c ← getThe Cursor
-  let stop := c.pos + width
-  guard (stop ≤ c.bytes.size)
-  let mut n := 0
-  for i in [c.pos:stop] do n := n * 256 + c.bytes[i]!.toNat
-  set {c with pos := stop}
-  return n
-
-private def record (ctor : Name) (widths : List Nat) : Parse Expr := do
-  let mut e := mkConst ctor
-  for width in widths do e := mkApp e (mkRawNatLit (← word width))
-  return e
-
-private def list (type : Name) (xs : Array Expr) : Expr :=
-  let t := mkConst type
-  xs.foldr (fun x tail => mkApp3 (mkConst ``List.cons [.zero]) t x tail)
-    (mkApp (mkConst ``List.nil [.zero]) t)
 
 private def header : Parse Expr := do
   guard ((← word 4) == 0x534c4e33)
@@ -62,8 +37,6 @@ private def arguments : Parse Args := do
   for _ in [:n] do rows := rows.push (← record ``Row.mk [1, 2, 2, 8, 32, 32, 8, 64, 1, 1])
   return ⟨h, pre, rows, ← view⟩
 
-private def refl (ty val : Expr) := mkApp2 (mkConst ``Eq.refl [.one]) ty val
-private def truth := refl (mkConst ``Bool) (mkConst ``Bool.true)
 private def result (s : Expr) : Expr :=
   let ty := mkConst ``View
   refl (mkApp (mkConst ``Option [.zero]) ty) (mkApp2 (mkConst ``Option.some [.zero]) ty s)
@@ -115,41 +88,4 @@ private def decode : Parse (Expr × Expr) := do
   guard (c.pos == c.bytes.size)
   return (type, proof)
 
-private def nodes : Expr → Nat
-  | .app f x => 1 + nodes f + nodes x
-  | _ => 1
-
-private partial def render (e : Expr) : String :=
-  match e with
-  | .lit (.natVal n) => toString n
-  | .const name _ => name.toString
-  | _ => "(" ++ String.intercalate " " (render e.getAppFn :: e.getAppArgs.toList.map render) ++ ")"
-
-private def check (data : ByteArray) : IO String := do
-  let start ← IO.monoNanosNow
-  let some ((type, value), _) := decode.run ⟨data, 0⟩ | return "reject"
-  let count := nodes value
-  if count > 4096 then return "reject"
-  let d := Declaration.thmDecl {name := `Soleana.checkedOffline, levelParams := [], type, value}
-  let decoded ← IO.monoNanosNow
-  initSearchPath "/tool"
-  let env ← importModules #[{module := `Soleana.Offline}] {} 0
-  let loaded ← IO.monoNanosNow
-  match env.addDeclCore 2000000 2048 d none true with
-  | .ok _ =>
-    let elapsed := (← IO.monoNanosNow) - loaded
-    return s!"accept {decoded-start} {loaded-decoded} {elapsed} {count} {render type}"
-  | .error .interrupted | .error .excessiveMemory => return "unavailable"
-  | .error _ => return "reject"
-
-def main : IO Unit := do
-  let input ← IO.getStdin
-  let mut data := ByteArray.empty
-  repeat
-    let part ← input.read (2401 - data.size).toUSize
-    if part.isEmpty then break
-    data := data ++ part
-    if data.size > 2400 then
-      IO.println "reject"
-      return
-  IO.println (← check data)
+def main : IO Unit := Soleana.Proof.run `Soleana.Offline decode 2400

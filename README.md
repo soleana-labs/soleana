@@ -6,6 +6,8 @@ A Lean-first Solana fork exploring whether validators can check a proof of every
 
 ## Current scope
 
+The [program admission experiment](fixtures/soleana/admission/README.md) lets a fresh key deploy two immutable Lean vaults on a local ledger. The kernel checks the exact bytecode, financial safety proofs and each block. The supported program language covers deposits, withdrawals and voluntary migration.
+
 The [offline experiment](fixtures/soleana/offline/README.md) checks proof-carrying blocks from a fixed genesis. Each new verifier needs a 72-byte parent commitment and the next block. A Python reader checks signatures and account proofs. Lean's kernel checks the exact execution theorem, including fees and receipts.
 
 The [delegation model](docs/soleana/protocol.md) tests voting weights separately with complete state openings. The Agave validator does not yet enforce these proofs. There is no public testnet or measured network throughput.
@@ -22,6 +24,18 @@ python -B fixtures/soleana/offline/verify.py
 ```
 
 The producer exits before verification starts. Each candidate runs in a new network namespace without a ledger. The [replay guide](fixtures/soleana/offline/README.md) covers restricted hosts, inspecting one packet and measuring both proof forms.
+
+## Deploy two Lean vaults locally
+
+With the environment above active, run
+
+```sh
+dir=fixtures/soleana/admission
+python -B "$dir/verify.py" --programs "$dir/First.lean" "$dir/Second.lean"
+python -B fixtures/soleana/admission/verify.py
+```
+
+The first command funds a new developer, prints both program IDs and checks two users' exits. The second tests the [admission rules](fixtures/soleana/admission/README.md), including attempts to replace code, reuse a certificate and move a claim without consent. On hosts with restricted user namespaces, add `--system-sandbox` to both commands after reviewing the [sandbox](fixtures/soleana/admission/check.sh).
 
 ## Check the block statement
 
